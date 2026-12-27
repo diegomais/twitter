@@ -5,14 +5,19 @@ on:
     branches:
       - main
     paths:
+      - '.github/workflows/backend-ci.yml'
       - 'backend/**'
   push:
     branches:
       - main
     paths:
+      - '.github/workflows/backend-ci.yml'
       - 'backend/**'
 
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -25,32 +30,26 @@ jobs:
 
     steps:
       - name: Set up repository
-        uses: actions/checkout@v2
-        with:
-          fetch-depth: ${{ github.event_name == 'pull_request' }}
+        uses: actions/checkout@v4
 
       - name: Set up Node.js
-        uses: actions/setup-node@v2
+        uses: actions/setup-node@v4
         with:
-          node-version: lts/*
+          node-version: 22.x
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Run code formatter
-        run: npm run format
+      - name: Check code formatting
+        run: npx prettier --check "src/**/*.ts" "test/**/*.ts"
 
       - name: Run linter
         run: npm run lint
 
       - name: Build source code
-        run: npm run build --if-present
+        run: npm run build
 
       - name: Run tests
-        run: npm test --ci --passWithNoTests
-
-      - name: Push to Heroku
-        if: github.ref_name == 'main'
-        run: git push -f https://heroku:${{ secrets.HEROKU_API_KEY }}@git.heroku.com/${{ secrets.HEROKU_APP_NAME }}.git origin/main:main
+        run: npm test -- --ci --passWithNoTests
